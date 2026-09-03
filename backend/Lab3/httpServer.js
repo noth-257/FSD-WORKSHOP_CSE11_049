@@ -5,7 +5,6 @@ import http from 'http';
     const url=req.url;
     const method=req.method;
 
-    const array = [2, 3, 2, 3, 2, 9];
 
     const userdata = {
         id: " ",
@@ -18,16 +17,19 @@ import http from 'http';
         res.setHeader("Content-Type", "text/plain")
         res.write("Hello,welcome to backend");
         res.end();
+        
     } else if (url =="/sys" && method == "GET") {
         res.statusCode=200;
         res.setHeader("Content-Type", "text/plain")
         res.write("System information will be shown here");
         res.end();
+
     }else if(url == "/users" && method =="GET"){
         res.statusCode = 200;
         res.setHeader("Content-Type", "text/plain");
-        res.write(JSON.stringify(array));
+        res.write(JSON.stringify(userdata));
         res.end();
+
     }else if(url=="/create" && method=="POST"){
         let body="";
         req.on("data", (content) => {
@@ -45,6 +47,7 @@ import http from 'http';
                 res.end("Invalid JSON");
             }
         });
+
     } else {
         res.statusCode = 404;
         res.setHeader("Content-Type", "text/plain");
