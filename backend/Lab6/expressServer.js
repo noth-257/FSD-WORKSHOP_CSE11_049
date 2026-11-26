@@ -1,84 +1,218 @@
-import express from "express"
+import express from "express";
+import cors from "cors";
+import dotenv from "dotenv";
+import connecting from "./db.js";
 
-const port=3000;
-const app=express();
+dotenv.config();
 
-const userData=[
+const app = express();
+const port = 3000;
+
+// Middleware
+app.use(cors());
+app.use(express.json());
+
+// Sample user data
+const userdata = [
     {
-        id:101,
-        name:"Abhishek",
-        email:"abc@gmail.com",
+        id: 1,
+        name: "Abhinav",
+        class: "CSE-11",
+        reg: "newdata"
     },
     {
-        id:102,
-        name:"Adarsh",
-        email:"abc@gmail.com",
+        id: 2,
+        name: "Rahul",
+        class: "CSE-11",
+        reg: "olddata"
     },
+    {
+        id: 3,
+        name: "Aman",
+        class: "CSE-11",
+        reg: "newdata"
+    }
 ];
 
-// const registerData =[];
-/* app.get
-app.register("/login", (req,res)=>{
-
-});
-
-app.post("/login", (req,res)=>{
-
-});
-
-*/
-
-app.listen(port,()=>{
-    console.log(`server is running on ${port}`);
-
-});
-
-app.get("/",(req,res)=>{
+// Home route
+app.get("/", (req, res) => {
     res.status(200).json({
-        message: "welcome user",
+        message: "Welcome to the server"
     });
 });
-app.get("/user",(req,res)=>{
-    try{
-        res.status(200).json({message:"data received", userData})
-    }catch(err){
-        console.error("Error", err.message);
-    }
+
+// Get all users
+app.get("/user", (req, res) => {
+    res.status(200).json({
+        message: "All users",
+        users: userdata
+    });
 });
 
-app.post("/create",(req,res)=>{
-    try{
-        const{name,email}=req.body;
+// Get user by ID
+app.get("/user/:id", (req, res) => {
+    const id = Number(req.params.id);
+
+    const user = userdata.find(user => user.id === id);
+
+    if (!user) {
+        return res.status(404).json({
+            message: "User not found"
+        });
+    }
+
+    res.status(200).json({
+        message: "User found",
+        user: user
+    });
+});
+
+// Get registered users
+app.get("/registered", (req, res) => {
+    const registeredUsers = userdata.filter(
+        user => user.reg === "newdata"
+    );
+
+    res.status(200).json({
+        message: "Registered users",
+        users: registeredUsers
+    });
+});
+
+// Register route
+app.get("/register", (req, res) => {
+    res.status(200).json({
+        message: "Register endpoint"
+    });
+});
+
+// Create a new user
+app.post("/create", (req, res) => {
+    try {
+        const { name, class: userClass, reg } = req.body;
+
+        if (!name || !userClass || !reg) {
+            return res.status(400).json({
+                message: "name, class and reg are required"
+            });
+        }
+
+        const newId = userdata.length > 0
+            ? Math.max(...userdata.map(user => user.id)) + 1
+            : 1;
+
         const newUser = {
-            // id:userData.length+1,
-            name,
-            email,
+            id: newId,
+            name: name,
+            class: userClass,
+            reg: reg
         };
-        userData.push(newUser);
-        res.status(201).json({message:"User created successfully", newUser});
-    }catch(err){
-        console.error("Error", err.message);
+
+        userdata.push(newUser);
+
+        res.status(201).json({
+            message: "User created successfully",
+            user: newUser
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            message: "Something went wrong",
+            error: error.message
+        });
     }
-    
 });
 
-/* app.get("/user/:id",(req,res)=>{
-    try{
-        res.status(200).json({message:"data received", userData})
-    }catch(err){
-        console.error("Error", err.message);
+// Login route
+app.post("/login", (req, res) => {
+
+    const { name, reg } = req.body;
+
+    console.log("Login request:", req.body);
+
+    if (!name || !reg) {
+        return res.status(400).json({
+            message: "Name and registration are required"
+        });
     }
-}) */
 
-/* app.get("/registered",(req,res)=>{
-    
-})
+    const user = userdata.find(
+        user =>
+            user.name.toLowerCase() === name.toLowerCase() &&
+            user.reg === reg
+    );
 
+    if (!user) {
+        return res.status(404).json({
+            message: "Invalid name or registration"
+        });
+    }
 
-app.get("/",(req,res)=>{
-    
-})
-app.get("/",(req,res)=>{
-    
-})
- */
+    res.status(200).json({
+        message: "Login successful",
+        user: user
+    });
+});
+
+// Edit user
+app.put("/edit/:id", (req, res) => {
+    const id = Number(req.params.id);
+
+    const user = userdata.find(user => user.id === id);
+
+    if (!user) {
+        return res.status(404).json({
+            message: "User not found"
+        });
+    }
+
+    const { name, class: userClass, reg } = req.body;
+
+    if (name !== undefined) {
+        user.name = name;
+    }
+
+    if (userClass !== undefined) {
+        user.class = userClass;
+    }
+
+    if (reg !== undefined) {
+        user.reg = reg;
+    }
+
+    res.status(200).json({
+        message: "User updated successfully",
+        user: user
+    });
+});
+
+// Delete user
+app.delete("/delete/:id", (req, res) => {
+    const id = Number(req.params.id);
+
+    const index = userdata.findIndex(user => user.id === id);
+
+    if (index === -1) {
+        return res.status(404).json({
+            message: "User not found"
+        });
+    }
+
+    const deletedUser = userdata.splice(index, 1)[0];
+
+    res.status(200).json({
+        message: "User deleted successfully",
+        user: deletedUser
+    });
+});
+
+// Start server (kept at the bottom)
+connecting()
+    .then(() => {
+        app.listen(port, () => {
+            console.log(`Server is running on http://localhost:${port}`);
+        });
+    })
+    .catch(error => {
+        console.log("Database connection failed:", error.message);
+    });
